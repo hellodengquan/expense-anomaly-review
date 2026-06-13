@@ -20,23 +20,26 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import AnomalyList from './components/AnomalyList.vue'
 import ReviewDetail from './components/ReviewDetail.vue'
-import { generateMockData, REVIEW_STATUS } from './mock.js'
+import { createStore } from './store.js'
+import { REVIEW_STATUS } from './mock.js'
 
-const records = ref(generateMockData())
+const { state, addRemark } = createStore()
 const selectedRecord = ref(null)
+
+const records = computed(() => state.records)
 
 function openDetail(record) {
   selectedRecord.value = record
 }
 
 function handleReview({ id, status, remark }) {
-  const target = records.value.find(r => r.id === id)
+  const target = state.records.find(r => r.id === id)
   if (!target) return
   target.status = status
-  target.remarks.push({
+  addRemark(id, {
     author: '当前用户',
     time: new Date().toLocaleString('zh-CN'),
     content: remark || (status === REVIEW_STATUS.APPROVED ? '复核通过' : '驳回'),
