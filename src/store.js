@@ -1,8 +1,18 @@
 import { reactive, watch } from 'vue'
 import { generateMockData } from './mock.js'
+import bus from './eventBus.js'
 
 const STORAGE_KEY = 'expenseReview'
 const SCHEMA_VERSION = 1
+
+function isQuotaError(e) {
+  return (
+    e instanceof DOMException &&
+    (e.name === 'QuotaExceededError' ||
+      e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      e.name === 'SecurityError')
+  )
+}
 
 function loadFromStorage() {
   if (typeof localStorage === 'undefined') return null
@@ -25,12 +35,16 @@ function loadFromStorage() {
 function saveToStorage(records) {
   if (typeof localStorage === 'undefined') return
   try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ schema_version: SCHEMA_VERSION, records })
-    )
+    const payload = JSON.stringify({ schema_version: SCHEMA_VERSION, records })
+    localStorage.setItem(STORAGE_KEY, payload)
   } catch (e) {
-    console.warn('[expenseReview] Failed to save to localStorage.', e)
+    if (isQuotaError(e)) {
+      const message = '浏览器存储空间已满，当前操作无法持久化保存。请清理浏览器缓存或使用非隐私模式。刷新前当前状态仍可继续查看。'
+      console.warn('[expenseReview] quota_exceeded: Failed to save to localStorage due to quota exceeded or private browsing mode.', e)
+      bus.emit('quota_exceeded', { message, error: e })
+    } else {
+      console.warn('[expenseReview] Failed to save to localStorage.', e)
+    }
   }
 }
 

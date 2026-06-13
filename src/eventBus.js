@@ -1,0 +1,21 @@
+const bus = {
+  _listeners: {},
+  on(event, callback) {
+    if (!this._listeners[event]) this._listeners[event] = []
+    this._listeners[event].push(callback)
+    return () => this.off(event, callback)
+  },
+  off(event, callback) {
+    if (!this._listeners[event]) return
+    this._listeners[event] = this._listeners[event].filter(cb => cb !== callback)
+  },
+  emit(event, payload) {
+    if (!this._listeners[event]) return
+    this._listeners[event].forEach(cb => cb(payload))
+  },
+  clear() {
+    this._listeners = {}
+  },
+}
+
+export default bus

@@ -1,4 +1,9 @@
 <template>
+  <NotificationBar
+    :visible="notifVisible"
+    :message="notifMessage"
+    @close="notifVisible = false"
+  />
   <div class="app">
     <header class="app-header">
       <h1>费用异常复核</h1>
@@ -20,14 +25,31 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import AnomalyList from './components/AnomalyList.vue'
 import ReviewDetail from './components/ReviewDetail.vue'
+import NotificationBar from './components/NotificationBar.vue'
 import { createStore } from './store.js'
 import { REVIEW_STATUS } from './mock.js'
+import bus from './eventBus.js'
 
 const { state, addRemark } = createStore()
 const selectedRecord = ref(null)
+const notifVisible = ref(false)
+const notifMessage = ref('')
+
+let unsubQuota = null
+
+onMounted(() => {
+  unsubQuota = bus.on('quota_exceeded', ({ message }) => {
+    notifMessage.value = message
+    notifVisible.value = true
+  })
+})
+
+onUnmounted(() => {
+  if (unsubQuota) unsubQuota()
+})
 
 const records = computed(() => state.records)
 
